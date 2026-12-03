@@ -8,6 +8,7 @@
 data/awards.json   唯一のデータソース（全受賞行・注記・出典・確度）
 build.py           生成スクリプト（標準ライブラリのみ）
 style.css          表紙・年別ページ共通のスタイル（冊子風）
+favicon.svg        ファビコン（朱の角丸に白の T）。favicon.ico・apple-touch-icon.png は同じ図形の PNG/ICO 版
 index.html         生成物：表紙（題名・目次・賞のしくみ・奥付）。直接編集しない
 2006.html…         生成物：1年＝1ページ（第N回＝ページ番号）。直接編集しない
 mock/              冊子風リデザインのモックと方向性メモ
@@ -23,4 +24,4 @@ JSON の各行は `{"award": 賞名, "recipient": 受賞者・団体, "work": �
 
 ## 公開方法
 
-`index.html`・`YYYY.html`・`style.css`・`data/` をそのまま GitHub Pages 等の静的ホスティングに置く。JavaScript不使用のためビルド不要。
+`index.html`・`YYYY.html`・`style.css`・favicon の3ファイル・`data/` をそのまま GitHub Pages 等の静的ホスティングに置く。JavaScript不使用のためビルド不要。
