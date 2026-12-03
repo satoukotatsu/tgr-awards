@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """data/awards.json から index.html（表紙）・年別ページ YYYY.html・awards-data.md・
-sitemap.xml・robots.txt を再生成する。
+sitemap.xml・robots.txt・llms.txt を再生成する。
 
 使い方: python build.py
 標準ライブラリのみ使用。
@@ -135,7 +135,64 @@ def page_url(path):
     return SITE_URL if path == "index.html" else SITE_URL + path
 
 
-def page_shell(title, desc, spine, main, path, site_name):
+def award_line(r):
+    """「大賞：MAM『法王庁の避妊法』」の形の1行。『…』で始まらない作品欄は括弧書きにする。"""
+    work = r.get("work", "")
+    if work and not work.startswith("『"):
+        work = "（{}）".format(work)
+    return "{}：{}{}".format(r["award"], r["recipient"], work)
+
+
+def jsonld_html(obj):
+    """構造化データ（schema.org）。</script> で途切れないよう </ をエスケープする。"""
+    body = json.dumps(obj, ensure_ascii=False, indent=1).replace("</", "<\\/")
+    return '<script type="application/ld+json">\n{}\n</script>'.format(body)
+
+
+def website_ld(meta):
+    return {"@type": "WebSite", "name": meta["title"] + UNOFFICIAL, "url": SITE_URL, "inLanguage": "ja"}
+
+
+def year_ld(meta, y, title, desc):
+    """年ページ：その回の受賞一覧（ItemList）と出典（citation）。"""
+    name = "TGR札幌劇場祭{}（第{}回）".format(y["year"], edition(y))
+    return {
+        "@context": "https://schema.org",
+        "@type": "WebPage",
+        "name": title,
+        "description": desc,
+        "url": page_url(page_file(y)),
+        "inLanguage": "ja",
+        "dateModified": meta["updated"],
+        "isPartOf": website_ld(meta),
+        "about": {"@type": "Event", "name": name, "location": {"@type": "Place", "name": "札幌市"}},
+        "mainEntity": {
+            "@type": "ItemList",
+            "name": name + " 受賞一覧",
+            "itemListElement": [{"@type": "ListItem", "position": i, "name": award_line(r)}
+                                for i, r in enumerate(y["rows"], 1)],
+        },
+        "citation": [s["url"] for s in y.get("sources", []) if s.get("url")],
+    }
+
+
+def cover_ld(meta, years):
+    """表紙：サイト全体と、各年ページへの一覧（年と大賞）。"""
+    site = dict(website_ld(meta), **{"@context": "https://schema.org", "description": meta["description"]})
+    toc = {
+        "@context": "https://schema.org",
+        "@type": "ItemList",
+        "name": meta["title"] + " 年別一覧",
+        "itemListElement": [
+            {"@type": "ListItem", "position": i, "url": page_url(page_file(y)),
+             "name": "{}年（第{}回） {}".format(y["year"], edition(y),
+                                             award_line(next(r for r in y["rows"] if r.get("grand"))))}
+            for i, y in enumerate(reversed(years), 1)],
+    }
+    return [site, toc]
+
+
+def page_shell(title, desc, spine, main, path, site_name, ld):
     url = page_url(path)
     return """<!DOCTYPE html>
 <!-- {notice} -->
@@ -159,6 +216,7 @@ def page_shell(title, desc, spine, main, path, site_name):
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+{ld}
 {fonts}
 <link rel="stylesheet" href="style.css">
 </head>
@@ -170,7 +228,7 @@ def page_shell(title, desc, spine, main, path, site_name):
 </html>
 """.format(notice=GENERATED_NOTICE, desc=esc(desc), title=esc(title),
            url=esc(url), og_type="website" if path == "index.html" else "article",
-           site_name=esc(site_name), image=esc(OGP_IMAGE),
+           site_name=esc(site_name), image=esc(OGP_IMAGE), ld=jsonld_html(ld),
            fonts=FONTS, spine=spine, main=main)
 
 
@@ -203,7 +261,7 @@ def year_page_html(data, idx):
     desc = "{} {}年（第{}回）の受賞結果。大賞：{}{}。非公式のまとめ。".format(
         meta["title"], y["year"], edition(y), g["recipient"], g.get("work", ""))
     return page_shell(title, desc, spine_html(years, y), "\n".join(out),
-                      page_file(y), meta["title"] + UNOFFICIAL)
+                      page_file(y), meta["title"] + UNOFFICIAL, year_ld(meta, y, title, desc))
 
 
 def system_notes_html(notes):
@@ -270,7 +328,7 @@ def cover_html(data):
         system=system_notes_html(meta["system_notes"]),
         lead=esc(meta["lead"]), contact=contact_html(meta), footer=esc(meta["footer"]), updated=esc(meta["updated"]))
     return page_shell(meta["title"] + UNOFFICIAL, meta["description"], spine_html(years), main,
-                      "index.html", meta["title"] + UNOFFICIAL)
+                      "index.html", meta["title"] + UNOFFICIAL, cover_ld(meta, years))
 
 
 def system_notes_md(notes):
@@ -340,6 +398,29 @@ def sitemap_xml(data):
             "{}\n</urlset>\n".format(urls))
 
 
+def llms_txt(data):
+    """AI 向けの案内（llmstxt.org の形式）。全年の結果をまとめた awards-data.md と JSON の場所を示す。"""
+    meta = data["meta"]
+    years = data["years"]
+    lines = [
+        "# " + meta["title"] + UNOFFICIAL, "",
+        "> " + meta["description"], "",
+        meta["intro"], "",
+        meta["footer"], "",
+        "最終更新: {}。凡例（確度）: {}".format(
+            meta["updated"], "、".join("{}={}".format(k, v) for k, v in meta["legend"].items())), "",
+        "## データ", "",
+        "- [受賞歴データ（全年・Markdown）]({}awards-data.md): 全年の受賞・注記・出典・確度を1ファイルにまとめた調査記録".format(SITE_URL),
+        "- [受賞歴データ（JSON）]({}data/awards.json): サイトの元データ".format(SITE_URL), "",
+        "## 年別ページ", "",
+    ]
+    for y in reversed(years):
+        g = next(r for r in y["rows"] if r.get("grand"))
+        lines.append("- [{}年（第{}回）]({}): {}".format(
+            y["year"], edition(y), page_url(page_file(y)), award_line(g)))
+    return "\n".join(lines) + "\n"
+
+
 def robots_txt():
     # 検索エンジンも AI のクローラーも含め、すべて許可する
     return "User-agent: *\nAllow: /\n\nSitemap: {}sitemap.xml\n".format(SITE_URL)
@@ -353,7 +434,8 @@ def main():
     (BASE / "awards-data.md").write_text(build_md(data), encoding="utf-8")
     (BASE / "sitemap.xml").write_text(sitemap_xml(data), encoding="utf-8")
     (BASE / "robots.txt").write_text(robots_txt(), encoding="utf-8")
-    print("generated: index.html, {}-{}.html, awards-data.md, sitemap.xml, robots.txt".format(
+    (BASE / "llms.txt").write_text(llms_txt(data), encoding="utf-8")
+    print("generated: index.html, {}-{}.html, awards-data.md, sitemap.xml, robots.txt, llms.txt".format(
         data["years"][0]["year"], data["years"][-1]["year"]))
 
 
