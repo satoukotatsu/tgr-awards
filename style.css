@@ -1,349 +1,358 @@
-/* TGR札幌劇場祭 受賞歴 — build.py が生成する表紙（index.html）・年別ページ（YYYY.html）共通のスタイル */
+/* TGR札幌劇場祭 受賞歴 — トップ（index.html）・年別ページ（YYYY.html）共通のスタイル */
 
 :root {
   color-scheme: light dark;
-  /* 無彩色のグレー階調＋赤1色。黄ばみ（セピア）を入れず、紙は白で抜く */
-  --desk: #f5f5f7;
-  --paper: #ffffff;
-  --ink: #1d1d1f;
-  --muted: #6e6e73;
-  --rule: #d2d2d7;
-  --vermilion: #d70015;
-  --serif: "Shippori Mincho", "Hiragino Mincho ProN", "Yu Mincho", serif;
-  --display: "Cormorant Garamond", serif;
+  --bg: #faf9f6;
+  --surface: #f2f0ea;
+  --ink: #1c1b19;
+  --muted: #5c5a55;
+  --rule: #ddd9d0;
+  --accent: #9e2a2b;
+  --serif: "Shippori Mincho", "Hiragino Mincho ProN", "Yu Mincho", "YuMincho", serif;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --desk: #000000;
-    --paper: #1d1d1f;
-    --ink: #f5f5f7;
-    --muted: #a1a1a6;
-    --rule: #424245;
-    --vermilion: #ff453a;
+    --bg: #161514;
+    --surface: #1f1e1c;
+    --ink: #eae8e3;
+    --muted: #9e9b93;
+    --rule: #32302d;
+    --accent: #e88484;
   }
 }
 
 * { box-sizing: border-box; }
 
-body {
-  margin: 0;
-  padding-left: 64px;
-  background: var(--desk);
-  color: var(--ink);
-  font-family: var(--serif);
-  line-height: 1.7;
+a:focus-visible,
+summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
-.spine {
+body {
+  margin: 0;
+  padding-left: 104px;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--serif);
+  font-size: 16px;
+  line-height: 1.75;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* PC左サイドバー：年別一覧 */
+.rail {
   position: fixed;
   left: 0;
   top: 0;
   bottom: 0;
-  width: 64px;
+  width: 104px;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-  padding: 24px 0;
-  /* 画面が低く20年分が収まらないときは、詰めて重ねずに縦スクロールさせる */
+  padding: 28px 0;
+  border-right: 1px solid var(--rule);
+  background: var(--bg);
   overflow-y: auto;
-  scrollbar-width: none;
+  scrollbar-width: thin;
 }
 
-.spine a {
-  writing-mode: vertical-rl;
-  font-size: .72rem;
+.rail a {
+  display: block;
+  padding: 4px 16px 4px 20px;
+  font-size: .85rem;
   font-variant-numeric: lining-nums tabular-nums;
-  letter-spacing: .06em;
-  line-height: 1;
+  line-height: 1.6;
   color: var(--muted);
   text-decoration: none;
-  padding: 0 .5em;
   border-left: 2px solid transparent;
-  flex-shrink: 0;
 }
 
-.spine a:hover { color: var(--ink); }
+.rail a:hover {
+  color: var(--ink);
+}
 
-.spine .spine-toc { letter-spacing: .2em; }
+.rail .rail-home {
+  margin-bottom: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--rule);
+  font-weight: 500;
+}
+
+.rail a[aria-current="page"] {
+  color: var(--ink);
+  font-weight: 700;
+  border-left-color: var(--accent);
+}
 
 .bar { display: none; }
 
-.spine a[aria-current="page"] {
-  color: var(--ink);
-  font-weight: 600;
-  border-left-color: var(--vermilion);
-}
-
+/* 本文領域 */
 .page {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  max-width: 880px;
-  min-height: 100vh;
-  margin: 48px auto;
-  padding: 72px 80px;
-  background: var(--paper);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, .08), 0 24px 48px -24px rgba(0, 0, 0, .25);
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 56px 40px 80px;
 }
 
-/* 版面枠。クリックを奪わないよう pointer-events を切る */
-.page::before {
-  content: "";
-  position: absolute;
-  inset: 16px;
-  border: 1px solid var(--rule);
-  pointer-events: none;
+/* 年別ページ見出し */
+.year-head {
+  margin: 0 0 36px;
+  padding-bottom: 24px;
+  border-bottom: 1px solid var(--rule);
 }
 
-.eyebrow {
-  margin: 0 0 12px;
-  font-size: .75rem;
-  letter-spacing: .08em;
+.edition {
+  margin: 0 0 4px;
+  font-size: .85rem;
   color: var(--muted);
 }
 
-.year {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0 .4rem;
-  margin: 0 0 40px;
-}
-
-.year .eyebrow { flex-basis: 100%; }
-
-.year h1 {
+.year-head h1 {
   margin: 0;
-  font-family: var(--display);
-  font-weight: 300;
-  font-size: clamp(6rem, 14vw, 11rem);
-  line-height: .9;
-  letter-spacing: -.02em;
+  font-size: clamp(2rem, 4.5vw, 2.75rem);
+  font-weight: 700;
+  line-height: 1.2;
+  font-variant-numeric: lining-nums;
+  letter-spacing: .02em;
 }
 
-.year-unit {
-  font-size: 1.1rem;
-  color: var(--muted);
-}
-
-.year-label {
-  flex-basis: 100%;
-  margin: 20px 0 0;
-  font-size: .95rem;
-  color: var(--muted);
-}
-
+/* 受賞一覧 */
 .winners {
   list-style: none;
   margin: 0;
   padding: 0;
-  border-bottom: 1px solid var(--rule);
 }
 
 .winners li {
   display: grid;
   grid-template-columns: 13em 1fr;
-  column-gap: 2em;
-  padding: 20px 0;
-  border-top: 1px solid var(--rule);
-  animation: fade-in 500ms both;
-  animation-delay: calc(var(--i) * 45ms);
+  gap: 0 1.5em;
+  padding: 18px 0;
+  border-bottom: 1px solid var(--rule);
 }
 
 .award {
-  padding-top: .45em;
-  font-size: .85rem;
-  letter-spacing: .12em;
+  padding-top: .25em;
+  font-size: .9rem;
+  line-height: 1.5;
   color: var(--muted);
 }
 
-/* 大賞も他の賞と同じ大きさ・重さで並べ、区別は賞名のインク色だけにする */
-.grand .award { color: var(--vermilion); }
+/* 大賞も他の賞と同じ大きさで並べ、区別は賞名の色と太さだけにする */
+.grand .award {
+  color: var(--accent);
+  font-weight: 700;
+}
 
 .name {
   margin: 0;
-  /* 対応ブラウザでは文節単位で折り返す（未対応なら通常の折り返し）。
-     1文節が行幅を超える長い団体名は、はみ出さずに途中で折り返す */
+  /* 対応ブラウザでは文節単位で折り返す。1文節が行幅を超える長い団体名は途中で折り返す */
   word-break: auto-phrase;
   overflow-wrap: anywhere;
-  font-size: 1.55rem;
+  font-size: 1.35rem;
   font-weight: 500;
-  line-height: 1.35;
+  line-height: 1.4;
   color: var(--ink);
 }
 
 .none .name { color: var(--muted); }
 
 .work {
-  margin: .3em 0 0;
-  font-size: 1.15rem;
-  color: var(--ink);
-  line-height: 1.5;
+  margin: .25em 0 0;
+  font-size: .95rem;
+  color: var(--muted);
 }
 
-/* 『の左側の空きぶんをぶら下げ、作品名の字面を団体名の左端に揃える */
-.quoted { text-indent: -.5em; }
+/* 『で始まる作品名の左端を、上の団体名と視覚的に揃える */
+.quoted {
+  text-indent: -.5em;
+}
 
 .notes {
-  margin: 20px 0 0;
+  margin: 18px 0 0;
   font-size: .85rem;
   color: var(--muted);
 }
 
-.notes::before { content: "※"; }
+.notes::before { content: "※ "; }
 
+/* 出典 */
 .sources {
-  margin-top: 40px;
-  font-size: .8rem;
+  margin-top: 44px;
+  font-size: .85rem;
   color: var(--muted);
 }
 
 .sources h2 {
-  margin: 0 0 8px;
-  font-size: .75rem;
-  font-weight: 400;
-  letter-spacing: .3em;
+  margin: 0 0 10px;
+  font-size: .95rem;
+  font-weight: 700;
+  color: var(--ink);
 }
 
 .sources ol {
   margin: 0;
-  padding-left: 1.6em;
+  padding-left: 1.5em;
+}
+
+.sources li + li {
+  margin-top: 4px;
 }
 
 .sources a {
   color: var(--ink);
   text-decoration: underline;
   text-decoration-color: var(--rule);
-  text-underline-offset: .2em;
+  text-underline-offset: .22em;
 }
 
-.sources a:hover { text-decoration-color: var(--vermilion); }
+.sources a:hover {
+  text-decoration-color: var(--accent);
+}
 
+/* 前後の年 */
 .turn {
   display: flex;
   justify-content: space-between;
   margin-top: 48px;
-  font-size: .85rem;
-  font-variant-numeric: lining-nums tabular-nums;
-  color: var(--muted);
-}
-
-.turn a { color: inherit; text-decoration: none; }
-.turn a:hover { color: var(--ink); }
-
-.disclaimer {
-  margin: 32px 0 0;
-  font-size: .75rem;
-  color: var(--muted);
-}
-
-.folio {
-  margin-top: auto;
-  padding-top: 24px;
-  text-align: center;
-  font-family: var(--display);
-  font-weight: 300;
+  padding-top: 20px;
+  border-top: 1px solid var(--rule);
   font-size: .9rem;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.turn a {
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.turn a:hover {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: .22em;
+}
+
+/* 年別ページ末尾の注記 */
+.disclaimer {
+  margin-top: 36px;
+  font-size: .8rem;
+  line-height: 1.7;
   color: var(--muted);
 }
 
-/* 表紙 */
-.cover-title { margin: 0 0 48px; }
+.disclaimer p { margin: 0; }
 
-.cover-years {
-  margin: 0;
-  font-family: var(--display);
-  font-weight: 300;
-  font-size: clamp(3.5rem, 9vw, 6.5rem);
-  line-height: 1;
-  letter-spacing: -.02em;
+/* トップページ */
+.cover-head {
+  margin: 0 0 44px;
+  padding-bottom: 28px;
+  border-bottom: 1px solid var(--rule);
 }
 
-.cover-years span { margin: 0 .15em; color: var(--muted); }
+.cover-head .phrase { display: inline-block; }
 
-.cover-title .phrase { display: inline-block; }
+.cover-head h1 {
+  margin: 0;
+  font-size: clamp(1.75rem, 4vw, 2.35rem);
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: .04em;
+}
 
-.cover-title h1 {
-  margin: 24px 0 0;
-  font-size: clamp(1.6rem, 4vw, 2.2rem);
-  font-weight: 500;
-  letter-spacing: .08em;
+.cover-period {
+  margin: 8px 0 0;
+  font-size: .9rem;
+  font-variant-numeric: lining-nums;
+  color: var(--muted);
 }
 
 .intro {
-  margin: 24px 0 0;
-  max-width: 36em;
+  margin: 20px 0 0;
+  max-width: 38em;
   font-size: .95rem;
 }
 
 .toc h2, .system h2 {
-  margin: 0 0 12px;
-  font-size: .75rem;
-  font-weight: 400;
-  letter-spacing: .3em;
-  color: var(--muted);
+  margin: 0 0 14px;
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: .04em;
+  color: var(--ink);
 }
 
 .toc-head, .toc a {
   display: grid;
-  grid-template-columns: 4em 1fr 2.5em;
+  grid-template-columns: 5em 1fr;
   align-items: baseline;
   gap: 1em;
 }
 
 .toc-head {
   margin: 0;
-  padding-bottom: 6px;
-  font-size: .7rem;
-  letter-spacing: .2em;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--rule);
+  font-size: .8rem;
   color: var(--muted);
 }
-
-.toc-head span:last-child, .toc-folio { text-align: right; }
 
 .toc ol {
   list-style: none;
   margin: 0;
   padding: 0;
+}
+
+.toc li {
   border-bottom: 1px solid var(--rule);
 }
 
-.toc li { border-top: 1px solid var(--rule); }
-
 .toc a {
-  padding: 10px 0;
+  padding: 12px 0;
   color: var(--ink);
   text-decoration: none;
 }
 
-.toc a:hover .toc-name { color: var(--vermilion); }
+.toc a:hover .toc-name {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: .22em;
+}
 
-.toc-name, .toc-work { display: block; }
-
-.toc-work {
-  margin-top: .15em;
-  font-size: .8rem;
+.toc-year {
+  font-size: .95rem;
+  font-variant-numeric: lining-nums tabular-nums;
   color: var(--muted);
 }
 
-.toc-year, .toc-folio {
-  font-family: var(--display);
-  font-size: 1.1rem;
+.toc-name, .toc-work { display: block; }
+
+.toc-name {
+  font-weight: 500;
 }
 
-.toc-folio { color: var(--muted); }
+.toc-award-note {
+  font-size: .85em;
+  font-weight: 400;
+  color: var(--muted);
+}
 
+.toc-work {
+  margin-top: .15em;
+  font-size: .85rem;
+  color: var(--muted);
+}
+
+/* 賞のしくみ */
 .system { margin-top: 56px; }
 
 .system dl { margin: 0; }
 
 .system dt {
   margin-top: 20px;
-  font-weight: 500;
+  font-weight: 700;
+  font-size: .95rem;
 }
+
+.system dt:first-child { margin-top: 0; }
 
 .system dd {
   margin: 4px 0 0;
@@ -351,43 +360,48 @@ body {
   color: var(--muted);
 }
 
-.system ul { margin: 6px 0 0; padding-left: 1.3em; }
+.system ul {
+  margin: 6px 0 0;
+  padding-left: 1.3em;
+}
 
+.system li + li { margin-top: 2px; }
+
+/* 奥付 */
 .colophon {
   margin-top: 56px;
   padding-top: 20px;
   border-top: 1px solid var(--rule);
-  font-size: .75rem;
+  font-size: .8rem;
+  line-height: 1.7;
   color: var(--muted);
 }
 
 .colophon p { margin: 0 0 .6em; }
+.colophon p:last-child { margin-bottom: 0; }
+
+.updated {
+  font-variant-numeric: lining-nums;
+}
 
 .disclaimer a, .colophon a {
-  color: inherit;
+  color: var(--ink);
   text-decoration: underline;
   text-decoration-color: var(--rule);
-  text-underline-offset: .2em;
+  text-underline-offset: .22em;
 }
 
-.disclaimer a:hover, .colophon a:hover { text-decoration-color: var(--vermilion); }
-
-@keyframes fade-in {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: none; }
+.disclaimer a:hover, .colophon a:hover {
+  text-decoration-color: var(--accent);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .winners li { animation: none; }
-}
-
+/* モバイル・タブレット表示 */
 @media (max-width: 799.98px) {
   body { padding-left: 0; }
 
-  .spine { display: none; }
+  .rail { display: none; }
 
-  /* 上端に貼りつく1本のバー。左にサイト名（表紙へ）、右に今の年。
-     今の年をタップすると20年分のマス目が開く */
+  /* 上端固定バー：左にサイト名、右に年選択メニュー */
   .bar {
     position: sticky;
     top: 0;
@@ -397,9 +411,7 @@ body {
     justify-content: space-between;
     height: 48px;
     padding: 0 8px 0 16px;
-    background: color-mix(in srgb, var(--paper) 82%, transparent);
-    -webkit-backdrop-filter: saturate(180%) blur(20px);
-    backdrop-filter: saturate(180%) blur(20px);
+    background: var(--bg);
     border-bottom: 1px solid var(--rule);
   }
 
@@ -416,11 +428,11 @@ body {
   .bar-years summary {
     display: flex;
     align-items: center;
-    gap: .15em;
     height: 100%;
-    padding: 0 8px;
+    padding: 0 10px;
     list-style: none;
     cursor: pointer;
+    font-size: .9rem;
     font-weight: 700;
     font-variant-numeric: lining-nums;
     color: var(--ink);
@@ -428,24 +440,20 @@ body {
 
   .bar-years summary::-webkit-details-marker { display: none; }
 
-  .bar-unit {
-    font-weight: 400;
-    font-size: .8rem;
-    color: var(--muted);
-  }
-
-  /* 開閉を示す山形。開くと上向きになる */
+  /* 開閉を示す山形 */
   .bar-years summary::after {
     content: "";
     width: 6px;
     height: 6px;
-    margin-left: .5em;
+    margin-left: .55em;
     border-right: 1.5px solid var(--muted);
     border-bottom: 1.5px solid var(--muted);
     transform: translateY(-2px) rotate(45deg);
   }
 
-  .bar-years[open] summary::after { transform: translateY(2px) rotate(-135deg); }
+  .bar-years[open] summary::after {
+    transform: translateY(2px) rotate(-135deg);
+  }
 
   .bar-years nav {
     position: absolute;
@@ -454,15 +462,16 @@ body {
     right: 0;
     display: grid;
     grid-template-columns: repeat(5, 1fr);
-    padding: 8px 12px 16px;
-    background: var(--paper);
+    padding: 8px 12px 14px;
+    background: var(--surface);
     border-bottom: 1px solid var(--rule);
-    box-shadow: 0 16px 32px -16px rgba(0, 0, 0, .25);
+    box-shadow: 0 8px 20px -12px rgba(0, 0, 0, .2);
   }
 
   .bar-years nav a {
-    padding: 12px 0;
+    padding: 11px 0;
     text-align: center;
+    font-size: .9rem;
     font-variant-numeric: lining-nums tabular-nums;
     color: var(--muted);
     text-decoration: none;
@@ -470,32 +479,43 @@ body {
 
   .bar-years nav a[aria-current="page"] {
     font-weight: 700;
-    color: var(--vermilion);
+    color: var(--accent);
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: .25em;
   }
 
-  /* 版面枠（inset 16px）と文字が詰まらないよう、左右は枠の内側にさらに12px取る */
   .page {
-    margin: 0;
-    padding: 40px 28px;
+    padding: 32px 20px 56px;
   }
 
-  .year { margin: 0 0 28px; }
+  .year-head {
+    margin-bottom: 24px;
+    padding-bottom: 18px;
+  }
 
-  .toc-head, .toc a { grid-template-columns: 3.5em 1fr 2em; }
+  .cover-head {
+    margin-bottom: 32px;
+    padding-bottom: 20px;
+  }
+
+  .toc-head, .toc a {
+    grid-template-columns: 4.5em 1fr;
+  }
 
   .winners li {
     grid-template-columns: 1fr;
-    gap: .4em;
+    gap: .3em;
     padding: 16px 0;
   }
 
   .award { padding-top: 0; }
 
-  .name { font-size: 1.3rem; }
+  .name { font-size: 1.2rem; }
 
-  .work { font-size: 1rem; }
+  .work { font-size: .9rem; }
 
   /* 指で押しやすいよう前後の年のリンクに高さを持たせる */
-  .turn { margin-top: 32px; }
-  .turn a { padding: 12px 0; }
+  .turn { margin-top: 36px; padding-top: 12px; }
+  .turn a { padding: 10px 0; }
 }

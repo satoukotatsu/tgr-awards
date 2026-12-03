@@ -24,7 +24,7 @@ ogp.png            SNS でシェアしたときのカード画像（1200x630）�
 1. `data/awards.json` を編集する（`meta.updated` の日付も更新）
 2. `python build.py` を実行 → `index.html`・`YYYY.html`・`awards-data.md`・`sitemap.xml`・`robots.txt`・`llms.txt` が再生成される
 
-JSON の各行は `{"award": 賞名, "recipient": 受賞者・団体, "work": 作品, "acc": "◎|○|△", "grand": true（大賞のみ）}`。年の補足は `label`、表の下の注記は `notes`、出典は `sources`（`url` が無い項目は `label` のみ）。
+JSON の各行は `{"award": 賞名, "recipient": 受賞者・団体, "work": 作品, "acc": "◎|○|△", "grand": true（大賞のみ）}`。表の下の注記は `notes`、出典は `sources`（`url` が無い項目は `label` のみ）。
 
 ## 公開方法
 

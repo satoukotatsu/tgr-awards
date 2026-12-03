@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""data/awards.json から index.html（表紙）・年別ページ YYYY.html・awards-data.md・
+"""data/awards.json から index.html・年別ページ YYYY.html・awards-data.md・
 sitemap.xml・robots.txt・llms.txt を再生成する。
 
 使い方: python build.py
@@ -20,7 +20,7 @@ UNOFFICIAL = "（非公式）"
 SITE_URL = "https://tgr.iq5000.jp/"
 OGP_IMAGE = SITE_URL + "ogp.png"  # tools/make_ogp.py で作る
 
-GENERATED_NOTICE ="このファイルは build.py により data/awards.json から自動生成されています。直接編集しないでください。"
+GENERATED_NOTICE = "このファイルは build.py により data/awards.json から自動生成されています。直接編集しないでください。"
 
 
 def esc(s):
@@ -41,8 +41,7 @@ def source_html(src):
 
 FONTS = ('<link rel="preconnect" href="https://fonts.googleapis.com">\n'
          '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n'
-         '<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;500'
-         '&family=Shippori+Mincho:wght@400;500;700&display=swap" rel="stylesheet">')
+         '<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;500;700&display=swap" rel="stylesheet">')
 
 
 def contact_html(meta):
@@ -53,7 +52,7 @@ def contact_html(meta):
 
 
 def edition(y):
-    """第N回。2006年が第1回で、ページ番号（ノンブル）にも使う。"""
+    """第N回。2006年が第1回。"""
     return y["year"] - 2005
 
 
@@ -61,30 +60,27 @@ def page_file(y):
     return "{}.html".format(y["year"])
 
 
-def spine_html(years, current=None):
-    """PCの縦の背表紙と、スマホの上部バー（年の選択つき）。
-    current が None のときは表紙（目次）を現在ページとして扱う。"""
-    toc_cur = ' aria-current="page"' if current is None else ""
+def nav_html(years, current=None):
+    """PCの左サイドバーと、スマホの上部バー（年の選択つき）。
+    current が None のときはトップページを現在ページとして扱う。"""
+    home_cur = ' aria-current="page"' if current is None else ""
     links = []
     for y in reversed(years):
         cur = ' aria-current="page"' if y is current else ""
         links.append('<a href="{}"{}>{}</a>'.format(page_file(y), cur, y["year"]))
 
-    out = ['<nav class="spine" aria-label="年">',
-           '  <a class="spine-toc" href="index.html"{}>目次</a>'.format(toc_cur)]
+    out = ['<nav class="rail" aria-label="年別一覧">',
+           '  <a class="rail-home" href="index.html"{}>一覧</a>'.format(home_cur)]
     out += ["  " + a for a in links]
     out.append("</nav>")
 
-    # スマホでは背表紙の代わりにこのバーを出す。JSなしで開閉できるよう <details> を使う
-    if current:
-        summary = '{}<span class="bar-unit">年</span>'.format(current["year"])
-    else:
-        summary = "年を選ぶ"
+    # スマホではサイドバーの代わりにこのバーを出す。JSなしで開閉できるよう <details> を使う
+    summary = "{}年".format(current["year"]) if current else "年を選ぶ"
     out += ['<header class="bar">',
             '  <a class="bar-site" href="index.html">TGR受賞歴</a>',
             '  <details class="bar-years">',
             "    <summary>{}</summary>".format(summary),
-            '    <nav aria-label="年">']
+            '    <nav aria-label="年別一覧">']
     out += ["      " + a for a in links]
     out += ["    </nav>", "  </details>", "</header>"]
     return "\n".join(out)
@@ -96,7 +92,7 @@ def work_class(base, work):
     return base + " quoted" if work.startswith("『") else base
 
 
-def winner_html(i, r):
+def winner_html(r):
     cls = []
     if r.get("grand"):
         cls.append("grand")
@@ -109,10 +105,10 @@ def winner_html(i, r):
     # 「オーディエンス賞 ホームラン賞」のように親賞と部門が空白で並ぶ賞名は、
     # 1行で団体名の欄に迫らないよう部門を下段に落とす
     award = "<br>".join(esc(a) for a in r["award"].split(" "))
-    return ('    <li{} style="--i: {}">\n'
+    return ('    <li{}>\n'
             '      <span class="award">{}</span>\n'
-            '      <div>{}</div>\n'
-            '    </li>').format(attr, i, award, body)
+            '      <div class="recipient">{}</div>\n'
+            '    </li>').format(attr, award, body)
 
 
 def sources_html(y):
@@ -125,8 +121,8 @@ def sources_html(y):
 
 
 def turn_html(prev, nxt):
-    left = '<a href="{}" rel="prev">← {}</a>'.format(page_file(prev), prev["year"]) if prev else "<span></span>"
-    right = '<a href="{}" rel="next">{} →</a>'.format(page_file(nxt), nxt["year"]) if nxt else "<span></span>"
+    left = '<a href="{}" rel="prev">← {}年</a>'.format(page_file(prev), prev["year"]) if prev else "<span></span>"
+    right = '<a href="{}" rel="next">{}年 →</a>'.format(page_file(nxt), nxt["year"]) if nxt else "<span></span>"
     return '  <nav class="turn" aria-label="前後の年">\n    {}\n    {}\n  </nav>'.format(left, right)
 
 
@@ -177,7 +173,7 @@ def year_ld(meta, y, title, desc):
 
 
 def cover_ld(meta, years):
-    """表紙：サイト全体と、各年ページへの一覧（年と大賞）。"""
+    """トップページ：サイト全体と、各年ページへの一覧（年と大賞）。"""
     site = dict(website_ld(meta), **{"@context": "https://schema.org", "description": meta["description"]})
     toc = {
         "@context": "https://schema.org",
@@ -192,7 +188,7 @@ def cover_ld(meta, years):
     return [site, toc]
 
 
-def page_shell(title, desc, spine, main, path, site_name, ld):
+def page_shell(title, desc, nav, main, path, site_name, ld):
     url = page_url(path)
     return """<!DOCTYPE html>
 <!-- {notice} -->
@@ -221,7 +217,7 @@ def page_shell(title, desc, spine, main, path, site_name, ld):
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-{spine}
+{nav}
 
 {main}
 </body>
@@ -229,7 +225,7 @@ def page_shell(title, desc, spine, main, path, site_name, ld):
 """.format(notice=GENERATED_NOTICE, desc=esc(desc), title=esc(title),
            url=esc(url), og_type="website" if path == "index.html" else "article",
            site_name=esc(site_name), image=esc(OGP_IMAGE), ld=jsonld_html(ld),
-           fonts=FONTS, spine=spine, main=main)
+           fonts=FONTS, nav=nav, main=main)
 
 
 def year_page_html(data, idx):
@@ -241,26 +237,24 @@ def year_page_html(data, idx):
     g = next(r for r in y["rows"] if r.get("grand"))
 
     out = ['<main class="page">',
-           '  <section class="year">',
-           '    <p class="eyebrow">第{}回</p>'.format(edition(y)),
-           "    <h1>{}</h1>".format(y["year"]),
-           '    <span class="year-unit">年</span>']
-    if y.get("label"):
-        out.append('    <p class="year-label">{}</p>'.format(esc(y["label"])))
-    out += ["  </section>", "", '  <ol class="winners">']
-    out += [winner_html(i, r) for i, r in enumerate(y["rows"], 1)]
+           '  <header class="year-head">',
+           '    <p class="edition">第{}回</p>'.format(edition(y)),
+           '    <h1>{}年</h1>'.format(y["year"]),
+           "  </header>", "", '  <ol class="winners">']
+    out += [winner_html(r) for r in y["rows"]]
     out.append("  </ol>")
     for note in y.get("notes", []):
         out.append('  <p class="notes">{}</p>'.format(esc(note)))
     out += ["", sources_html(y), "", turn_html(prev, nxt), "",
-            '  <p class="disclaimer">{}<br>{}</p>'.format(esc(meta["lead"]), contact_html(meta)),
-            '  <footer class="folio">— {} —</footer>'.format(edition(y)),
+            '  <footer class="disclaimer">',
+            '    <p>{}<br>{}</p>'.format(esc(meta["lead"]), contact_html(meta)),
+            '  </footer>',
             "</main>"]
 
     title = "{}年 | {}{}".format(y["year"], meta["title"], UNOFFICIAL)
-    desc = "{} {}年（第{}回）の受賞結果。大賞：{}{}。非公式のまとめ。".format(
-        meta["title"], y["year"], edition(y), g["recipient"], g.get("work", ""))
-    return page_shell(title, desc, spine_html(years, y), "\n".join(out),
+    desc = "札幌劇場祭（TGR）{}年（第{}回）の受賞結果（非公式）。{}：{}{}。".format(
+        y["year"], edition(y), g["award"], g["recipient"], g.get("work", ""))
+    return page_shell(title, desc, nav_html(years, y), "\n".join(out),
                       page_file(y), meta["title"] + UNOFFICIAL, year_ld(meta, y, title, desc))
 
 
@@ -278,7 +272,7 @@ def system_notes_html(notes):
 
 
 def cover_html(data):
-    """表紙：題名・はしがき・目次・賞のしくみ・奥付。"""
+    """トップページ：題名・概要・年別一覧・賞のしくみ・奥付。"""
     meta = data["meta"]
     years = data["years"]
     y0, y1 = years[0]["year"], years[-1]["year"]
@@ -286,24 +280,26 @@ def cover_html(data):
     toc = []
     for y in reversed(years):
         g = next(r for r in y["rows"] if r.get("grand"))
-        grand = '<span class="toc-name">{}</span>'.format(esc(g["recipient"]))
+        award_note = ""
+        if not g["award"].endswith("大賞"):
+            award_note = '<span class="toc-award-note">（{}）</span>'.format(esc(g["award"]))
+        grand = '<span class="toc-name">{}{}</span>'.format(esc(g["recipient"]), award_note)
         if g.get("work"):
             grand += '<span class="{}">{}</span>'.format(work_class("toc-work", g["work"]), esc(g["work"]))
-        toc.append('      <li><a href="{}"><span class="toc-year">{}</span>'
-                   '<span class="toc-grand">{}</span><span class="toc-folio">{}</span></a></li>'.format(
-                       page_file(y), y["year"], grand, edition(y)))
+        toc.append('      <li><a href="{}"><span class="toc-year">{}年</span>'
+                   '<span class="toc-grand">{}</span></a></li>'.format(
+                       page_file(y), y["year"], grand))
 
     main = """<main class="page cover">
-  <section class="cover-title">
-    <p class="eyebrow">札幌劇場祭 TGR　第1回–第{e1}回</p>
-    <p class="cover-years">{y0}<span>–</span>{y1}</p>
+  <header class="cover-head">
     <h1>{title_phrases}</h1>
+    <p class="cover-period">{y0}年〜{y1}年（第1回〜第{e1}回）</p>
     <p class="intro">{intro}</p>
-  </section>
+  </header>
 
   <section class="toc">
-    <h2>目次</h2>
-    <p class="toc-head" aria-hidden="true"><span>年</span><span>大賞</span><span>頁</span></p>
+    <h2>年別一覧</h2>
+    <p class="toc-head" aria-hidden="true"><span>年</span><span>大賞</span></p>
     <ol>
 {toc}
     </ol>
@@ -315,10 +311,9 @@ def cover_html(data):
   </section>
 
   <footer class="colophon">
-    <p>{lead}</p>
-    <p>{contact}</p>
     <p>{footer}</p>
-    <p>最終更新 {updated}</p>
+    <p>{contact}</p>
+    <p class="updated">最終更新：{updated}</p>
   </footer>
 </main>""".format(
         e1=edition(years[-1]), y0=y0, y1=y1,
@@ -326,8 +321,8 @@ def cover_html(data):
         title_phrases=" ".join('<span class="phrase">{}</span>'.format(esc(w)) for w in meta["title"].split()),
         intro=esc(meta["intro"]), toc="\n".join(toc),
         system=system_notes_html(meta["system_notes"]),
-        lead=esc(meta["lead"]), contact=contact_html(meta), footer=esc(meta["footer"]), updated=esc(meta["updated"]))
-    return page_shell(meta["title"] + UNOFFICIAL, meta["description"], spine_html(years), main,
+        footer=esc(meta["footer"]), contact=contact_html(meta), updated=esc(meta["updated"]))
+    return page_shell(meta["title"] + UNOFFICIAL, meta["description"], nav_html(years), main,
                       "index.html", meta["title"] + UNOFFICIAL, cover_ld(meta, years))
 
 
