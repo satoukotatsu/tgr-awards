@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""data/awards.json から index.html（表紙）・年別ページ YYYY.html・awards-data.md を再生成する。
+"""data/awards.json から index.html（表紙）・年別ページ YYYY.html・awards-data.md・
+sitemap.xml・robots.txt を再生成する。
 
 使い方: python build.py
 標準ライブラリのみ使用。
@@ -15,7 +16,11 @@ DATA_FILE = BASE / "data" / "awards.json"
 # ブラウザのタブや検索結果で公式サイトと取り違えられないよう、<title> には必ず付ける
 UNOFFICIAL = "（非公式）"
 
-GENERATED_NOTICE = "このファイルは build.py により data/awards.json から自動生成されています。直接編集しないでください。"
+# 公開先（CNAME と同じ）。canonical・OGP・sitemap は絶対 URL が必要なため
+SITE_URL = "https://tgr.iq5000.jp/"
+OGP_IMAGE = SITE_URL + "ogp.png"  # tools/make_ogp.py で作る
+
+GENERATED_NOTICE ="このファイルは build.py により data/awards.json から自動生成されています。直接編集しないでください。"
 
 
 def esc(s):
@@ -125,7 +130,13 @@ def turn_html(prev, nxt):
     return '  <nav class="turn" aria-label="前後の年">\n    {}\n    {}\n  </nav>'.format(left, right)
 
 
-def page_shell(title, desc, spine, main):
+def page_url(path):
+    """index.html はディレクトリの URL（末尾 /）を正規の URL とする。"""
+    return SITE_URL if path == "index.html" else SITE_URL + path
+
+
+def page_shell(title, desc, spine, main, path, site_name):
+    url = page_url(path)
     return """<!DOCTYPE html>
 <!-- {notice} -->
 <html lang="ja">
@@ -134,6 +145,17 @@ def page_shell(title, desc, spine, main):
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="{desc}">
 <title>{title}</title>
+<link rel="canonical" href="{url}">
+<meta property="og:type" content="{og_type}">
+<meta property="og:site_name" content="{site_name}">
+<meta property="og:title" content="{title}">
+<meta property="og:description" content="{desc}">
+<meta property="og:url" content="{url}">
+<meta property="og:image" content="{image}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="ja_JP">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -147,6 +169,8 @@ def page_shell(title, desc, spine, main):
 </body>
 </html>
 """.format(notice=GENERATED_NOTICE, desc=esc(desc), title=esc(title),
+           url=esc(url), og_type="website" if path == "index.html" else "article",
+           site_name=esc(site_name), image=esc(OGP_IMAGE),
            fonts=FONTS, spine=spine, main=main)
 
 
@@ -178,7 +202,8 @@ def year_page_html(data, idx):
     title = "{}年 | {}{}".format(y["year"], meta["title"], UNOFFICIAL)
     desc = "{} {}年（第{}回）の受賞結果。大賞：{}{}。非公式のまとめ。".format(
         meta["title"], y["year"], edition(y), g["recipient"], g.get("work", ""))
-    return page_shell(title, desc, spine_html(years, y), "\n".join(out))
+    return page_shell(title, desc, spine_html(years, y), "\n".join(out),
+                      page_file(y), meta["title"] + UNOFFICIAL)
 
 
 def system_notes_html(notes):
@@ -244,7 +269,8 @@ def cover_html(data):
         intro=esc(meta["intro"]), toc="\n".join(toc),
         system=system_notes_html(meta["system_notes"]),
         lead=esc(meta["lead"]), contact=contact_html(meta), footer=esc(meta["footer"]), updated=esc(meta["updated"]))
-    return page_shell(meta["title"] + UNOFFICIAL, meta["description"], spine_html(years), main)
+    return page_shell(meta["title"] + UNOFFICIAL, meta["description"], spine_html(years), main,
+                      "index.html", meta["title"] + UNOFFICIAL)
 
 
 def system_notes_md(notes):
@@ -304,13 +330,30 @@ def build_md(data):
     return "\n\n".join(parts) + "\n"
 
 
+def sitemap_xml(data):
+    """全ページの URL。lastmod はデータ全体の最終更新日（meta.updated）をそのまま使う。"""
+    paths = ["index.html"] + [page_file(y) for y in reversed(data["years"])]
+    urls = "\n".join("  <url><loc>{}</loc><lastmod>{}</lastmod></url>".format(
+        esc(page_url(p)), esc(data["meta"]["updated"])) for p in paths)
+    return ('<?xml version="1.0" encoding="UTF-8"?>\n'
+            '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+            "{}\n</urlset>\n".format(urls))
+
+
+def robots_txt():
+    # 検索エンジンも AI のクローラーも含め、すべて許可する
+    return "User-agent: *\nAllow: /\n\nSitemap: {}sitemap.xml\n".format(SITE_URL)
+
+
 def main():
     data = json.loads(DATA_FILE.read_text(encoding="utf-8"))
     (BASE / "index.html").write_text(cover_html(data), encoding="utf-8")
     for i, y in enumerate(data["years"]):
         (BASE / page_file(y)).write_text(year_page_html(data, i), encoding="utf-8")
     (BASE / "awards-data.md").write_text(build_md(data), encoding="utf-8")
-    print("generated: index.html, {}-{}.html, awards-data.md".format(
+    (BASE / "sitemap.xml").write_text(sitemap_xml(data), encoding="utf-8")
+    (BASE / "robots.txt").write_text(robots_txt(), encoding="utf-8")
+    print("generated: index.html, {}-{}.html, awards-data.md, sitemap.xml, robots.txt".format(
         data["years"][0]["year"], data["years"][-1]["year"]))
 
 

@@ -13,15 +13,20 @@ index.html         生成物：表紙（題名・目次・賞のしくみ・奥�
 2006.html…         生成物：1年＝1ページ（第N回＝ページ番号）。直接編集しない
 mock/              冊子風リデザインのモックと方向性メモ
 awards-data.md     生成物（調査記録。直接編集しない）
+sitemap.xml        生成物：全ページの URL（検索エンジン向け）。直接編集しない
+robots.txt         生成物：クローラーへの案内と sitemap の場所。直接編集しない
+ogp.png            SNS でシェアしたときのカード画像（1200x630）。tools/make_ogp.py で作る
 ```
 
 ## 更新手順
 
 1. `data/awards.json` を編集する（`meta.updated` の日付も更新）
-2. `python build.py` を実行 → `index.html`・`YYYY.html`・`awards-data.md` が再生成される
+2. `python build.py` を実行 → `index.html`・`YYYY.html`・`awards-data.md`・`sitemap.xml`・`robots.txt` が再生成される
 
 JSON の各行は `{"award": 賞名, "recipient": 受賞者・団体, "work": 作品, "acc": "◎|○|△", "grand": true（大賞のみ）}`。年の補足は `label`、表の下の注記は `notes`、出典は `sources`（`url` が無い項目は `label` のみ）。
 
 ## 公開方法
 
-`index.html`・`YYYY.html`・`style.css`・favicon の3ファイル・`data/` をそのまま GitHub Pages 等の静的ホスティングに置く。JavaScript不使用のためビルド不要。
+`index.html`・`YYYY.html`・`style.css`・favicon の3ファイル・`ogp.png`・`sitemap.xml`・`robots.txt`・`data/` をそのまま GitHub Pages 等の静的ホスティングに置く。JavaScript不使用のためビルド不要。
+
+公開先の URL は `build.py` の `SITE_URL`（CNAME と同じ）。canonical・OGP・sitemap の絶対 URL はここから作るので、ドメインを変えたらここも直す。
